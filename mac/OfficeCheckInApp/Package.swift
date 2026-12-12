@@ -13,7 +13,8 @@ let package = Package(
         .executableTarget(
             name: "OfficeCheckIn",
             path: "Sources"
-        )
+        ),
+        .testTarget(name: "AttendanceTests", dependencies: ["OfficeCheckIn"])
     ]
 )
 

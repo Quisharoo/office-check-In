@@ -55,6 +55,20 @@ open "$HOME/Applications/OfficeCheckIn.app"
 
 ## Development
 
+### Check the attendance rules
+
+On macOS 14+ with Swift 5.9 or later, run this from the repository root.
+It uses an in-memory attendance log and a fixed calendar. You can leave
+location services off and the menu bar app closed.
+
+```sh
+swift test --package-path mac/OfficeCheckInApp
+```
+
+The planner ranks eligible dates once per week. Two Wednesdays in the
+preference list still count as one possible visit on a given Wednesday.
+The tests also cover the January quarter boundary and the clock change in Dublin.
+
 ### Build from source
 
 ```bash
