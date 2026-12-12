@@ -109,6 +109,10 @@ enum FlexLogic {
         calendar: Calendar = .current
     ) -> AttendanceSummary {
         let eligible = eligibleWorkingDays(log: log, startDate: startDate, endDate: endDate, calendar: calendar)
+        return summary(for: eligible, log: log, calendar: calendar)
+    }
+
+    private static func summary(for eligible: [Date], log: DayLog, calendar: Calendar) -> AttendanceSummary {
         let eligibleCount = eligible.count
 
         let officeCount = eligible
@@ -138,58 +142,28 @@ enum FlexLogic {
         calendar: Calendar = .current
     ) -> OfficeDayPlan {
         let eligible = eligibleWorkingDays(log: log, startDate: startDate, endDate: endDate, calendar: calendar)
-        let totalEligible = eligible.count
+        let attendance = summary(for: eligible, log: log, calendar: calendar)
+        let totalEligible = attendance.eligibleWorkingDays
         let requiredOfficeDays = Int(ceil((targetPct / 100.0) * Double(totalEligible)))
-
-        let officeSoFar = eligible
-            .map { calendar.dayKey(for: $0) }
-            .filter { log.entries[$0] == .inOffice }
-            .count
-
+        let officeSoFar = attendance.officeDays
         let remaining = max(0, requiredOfficeDays - officeSoFar)
 
-        let start = calendar.startOfDay(for: startDate)
-        let end = calendar.startOfDay(for: endDate)
-        let from = max(calendar.startOfDay(for: fromDate), start)
-
+        // Each eligible day occurs once. Rank preferences within each Monday-based week.
         var cal = calendar
-        cal.firstWeekday = 2 // Monday
-
-        func weekStart(for d: Date) -> Date {
-            let comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: d)
-            return cal.date(from: comps) ?? d
+        cal.firstWeekday = 2
+        let from = cal.startOfDay(for: fromDate)
+        let candidates = eligible.compactMap { day -> (day: Date, rank: Int)? in
+            guard day >= from, log.entries[cal.dayKey(for: day)] != .inOffice,
+                  let rank = preferredWeekdays.firstIndex(of: cal.component(.weekday, from: day))
+            else { return nil }
+            return (day, rank)
         }
-
-        var recommended: [Date] = []
-        var remainingToPick = remaining
-
-        var ws = weekStart(for: from)
-        while ws <= end, remainingToPick > 0 {
-            for weekday in preferredWeekdays {
-                guard remainingToPick > 0 else { break }
-                let candidate = cal.nextDate(
-                    after: ws.addingTimeInterval(-1),
-                    matching: DateComponents(weekday: weekday),
-                    matchingPolicy: .nextTimePreservingSmallerComponents
-                ) ?? ws
-
-                let c = cal.startOfDay(for: candidate)
-                if c < from || c < start || c > end { continue }
-                if !isWeekday(c, calendar: cal) { continue }
-
-                let key = cal.dayKey(for: c)
-                if log.entries[key] == .inOffice { continue }
-                if let t = log.entries[key], t != .inOffice {
-                    if t == .pto || t == .sick || t == .exempt || t == .publicHoliday { continue }
-                }
-
-                recommended.append(c)
-                remainingToPick -= 1
+        let recommended = candidates.sorted { lhs, rhs in
+            if cal.isDate(lhs.day, equalTo: rhs.day, toGranularity: .weekOfYear) {
+                return lhs.rank < rhs.rank
             }
-
-            guard let nextWeek = cal.date(byAdding: .day, value: 7, to: ws) else { break }
-            ws = nextWeek
-        }
+            return lhs.day < rhs.day
+        }.prefix(remaining).map { $0.day }
 
         return OfficeDayPlan(
             targetPct: targetPct,
