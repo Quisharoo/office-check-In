@@ -4,10 +4,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="OfficeCheckIn"
 VERSION_FILE="${ROOT_DIR}/VERSION"
-VERSION="$(cat "${VERSION_FILE}")"
+VERSION="$(tr -d '[:space:]' < "${VERSION_FILE}")"
+TAG="v${VERSION}"
 DIST_DIR="${ROOT_DIR}/dist"
 ZIP_NAME="${APP_NAME}-${VERSION}.zip"
 ZIP_PATH="${DIST_DIR}/${ZIP_NAME}"
+
+# A published tag must never move: installed casks point at its zip and checksum.
+if git -C "${ROOT_DIR}" rev-parse -q --verify "refs/tags/${TAG}" >/dev/null \
+  || git -C "${ROOT_DIR}" ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
+  echo "Tag ${TAG} already exists. Bump VERSION for a new release; refusing to move an existing tag."
+  exit 1
+fi
 
 echo "Packaging app..."
 "${ROOT_DIR}/Scripts/package_app.sh"
@@ -39,11 +47,11 @@ end
 EOF
 
 echo "Creating GitHub release..."
-git tag -f "v${VERSION}"
-git push -f origin "v${VERSION}"
+git tag "${TAG}"
+git push origin "refs/tags/${TAG}"
 
-gh release create "v${VERSION}" "${ZIP_PATH}" \
+gh release create "${TAG}" "${ZIP_PATH}" \
   --title "Office Check-In ${VERSION}" \
   --notes "macOS menubar app release"
 
-echo "Release complete: v${VERSION}"
+echo "Release complete: ${TAG}"

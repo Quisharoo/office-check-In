@@ -89,13 +89,7 @@ enum FlexLogic {
         let days = listDays(from: startDate, to: endDate, calendar: calendar)
         return days.filter { day in
             guard isWeekday(day, calendar: calendar) else { return false }
-            let key = calendar.dayKey(for: day)
-            switch log.entries[key] {
-            case .pto, .sick, .exempt, .publicHoliday:
-                return false
-            default:
-                return true
-            }
+            return log.entries[calendar.dayKey(for: day)]?.isExcludedFromAttendance != true
         }
     }
 

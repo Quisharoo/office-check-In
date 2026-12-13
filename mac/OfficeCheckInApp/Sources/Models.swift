@@ -18,6 +18,15 @@ enum DayType: String, Codable, CaseIterable, Identifiable {
         case .publicHoliday: return "Public Holiday"
         }
     }
+
+    /// Days of this type are left out of attendance: they are neither eligible
+    /// working days nor overwritten by a geofence check-in.
+    var isExcludedFromAttendance: Bool {
+        switch self {
+        case .pto, .sick, .exempt, .publicHoliday: return true
+        case .inOffice: return false
+        }
+    }
 }
 
 struct DayLog: Codable {
@@ -43,6 +52,17 @@ struct OfficeLocation: Codable, Identifiable, Equatable {
     var longitude: Double
     var radiusMeters: Double = 250
     var isEnabled: Bool = true
+
+    static let radiusRange: ClosedRange<Double> = 50...5000
+
+    /// The radius actually used for check-in: the configured radius clamped to `radiusRange`.
+    var effectiveRadiusMeters: Double {
+        min(Self.radiusRange.upperBound, max(Self.radiusRange.lowerBound, radiusMeters))
+    }
+
+    func contains(distanceMeters: Double) -> Bool {
+        distanceMeters <= effectiveRadiusMeters
+    }
 }
 
 struct OfficeConfig: Codable {
