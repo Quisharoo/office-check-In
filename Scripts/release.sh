@@ -26,6 +26,9 @@ cask "office-check-in" do
   version "${VERSION}"
   sha256 "${SHA256}"
 
+  depends_on arch: :arm64
+  depends_on macos: ">= :sonoma"
+
   url "https://github.com/Quisharoo/office-check-In/releases/download/v${VERSION}/${ZIP_NAME}"
   name "Office Check-In"
   desc "Mac menubar app for office attendance tracking"

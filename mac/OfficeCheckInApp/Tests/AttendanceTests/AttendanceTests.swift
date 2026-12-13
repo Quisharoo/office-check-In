@@ -55,4 +55,13 @@ final class AttendanceTests: XCTestCase {
         XCTAssertEqual(plan.remainingOfficeDaysNeeded, 5)
         XCTAssertEqual(plan.recommendedDates.map(calendar.dayKey), ["2026-02-04", "2026-02-05"])
     }
+
+    func testOldSingleOfficeConfigDecodesWithDefaults() throws {
+        let json = #"{"officeName":"HQ","officeLatitude":53.34,"officeLongitude":-6.26}"#
+        let config = try JSONDecoder().decode(OfficeConfig.self, from: Data(json.utf8))
+        XCTAssertEqual(config.targetPct, OfficeConfig.defaultTargetPct)
+        XCTAssertEqual(config.preferredWeekdays, OfficeConfig.defaultPreferredWeekdays)
+        XCTAssertEqual(config.offices.map(\.name), ["HQ"])
+        XCTAssertEqual(config.offices.first?.radiusMeters, 250)
+    }
 }

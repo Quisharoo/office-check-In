@@ -12,7 +12,6 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
     private let manager = CLLocationManager()
     private weak var store: OfficeStore?
     private var didBind = false
-    private var markedTodayKey: String? = nil
     private var pendingOfficeForCurrentLocation: OfficeLocation? = nil
 
     override init() {
@@ -209,8 +208,7 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
         let todayKey = cal.dayKey(for: today)
         
         // Don't monitor on weekends
-        let weekday = cal.component(.weekday, from: today)
-        if weekday == 1 || weekday == 7 {
+        if !FlexLogic.isWeekday(today, calendar: cal) {
             stopMonitoring()
             lastEvent = "Weekend — monitoring paused"
             return
@@ -260,8 +258,7 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
         
         // Don't check on weekends
         let cal = Calendar.current
-        let weekday = cal.component(.weekday, from: Date())
-        if weekday == 1 || weekday == 7 {
+        if !FlexLogic.isWeekday(Date(), calendar: cal) {
             lastEvent = "Weekend — no check needed"
             return
         }
@@ -371,7 +368,6 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
             return
         default:
             store.set(.inOffice, for: Date(), calendar: cal, geofenced: true)
-            markedTodayKey = key
             stopMonitoring()
             lastEvent = "✓ Checked in at \(officeName)"
             sendCheckedInNotification(officeName: officeName)

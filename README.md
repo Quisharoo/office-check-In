@@ -1,120 +1,44 @@
-# Office Check‑In
+# office check in
 
+A macOS menu bar app that counts office days and suggests which days to go in to meet your target.
 
-A macOS menubar app for tracking office attendance. Shows your office attendance percentage for the month/quarter and suggests days to hit your target.
+## use
 
-**Fiscal quarters** use a Workday-style calendar: the fiscal year starts **1 February**. Q1 is Feb–Apr, Q2 May–Jul, Q3 Aug–Oct, Q4 Nov–Jan. If your employer uses calendar-year quarters instead, prefer month view or treat quarter labels as informational.
+Needs an Apple silicon Mac on macOS 14 or later. Install with Homebrew into `~/Applications`, which needs no admin rights:
 
-## Install
-
-### Homebrew
-
-```bash
-# Optional: remove old tap to avoid cask ambiguity
-brew untap quisharoo/tap 2>/dev/null || true
-
+```sh
 brew tap quisharoo/office-check-in https://github.com/Quisharoo/office-check-In
-brew update
-
-# Non-admin (recommended for work devices): install to ~/Applications (no sudo prompt)
-mkdir -p "$HOME/Applications"
+mkdir -p ~/Applications
 brew install --cask --appdir="$HOME/Applications" quisharoo/office-check-in/office-check-in
-
-# Remove quarantine and launch
-xattr -cr "$HOME/Applications/OfficeCheckIn.app"
-killall OfficeCheckIn 2>/dev/null || true
-open "$HOME/Applications/OfficeCheckIn.app"
+xattr -cr ~/Applications/OfficeCheckIn.app
+open ~/Applications/OfficeCheckIn.app
 ```
 
-**Upgrade:**
+To upgrade, run `brew update`, then the same commands with `brew upgrade` in place of `brew install`.
 
-```bash
-brew update
-brew upgrade --cask --appdir="$HOME/Applications" quisharoo/office-check-in/office-check-in
-xattr -cr "$HOME/Applications/OfficeCheckIn.app"
-killall OfficeCheckIn 2>/dev/null || true
-open "$HOME/Applications/OfficeCheckIn.app"
-```
+The app is not notarized, so `xattr -cr` is needed after every install or upgrade, or macOS refuses to open it.
 
-> Note: `xattr` is needed because the app is not notarized.
->
-> Work-managed Macs with `sudo` blocked: if you previously installed an older copy to `/Applications`,
-> Homebrew may try to remove `/Applications/OfficeCheckIn.app` during upgrade and fail (because that
-> requires admin rights). In that case, use the Manual install below to `~/Applications` (no admin).
+On a work Mac where `sudo` is blocked: if an older copy sits in `/Applications`, Homebrew fails when it tries to remove it. Instead, download the latest zip from [Releases](https://github.com/Quisharoo/office-check-In/releases), unzip it into `~/Applications`, and run the `xattr` and `open` lines above.
 
-### Manual
+Add your offices in Settings and allow location access. On a weekday, the app marks you in office when you enter an office's radius. Mark PTO, sick days, exempt days and public holidays yourself. Those days don't count against you.
 
-Download from [Releases](https://github.com/Quisharoo/office-check-In/releases/latest), unzip, and move to `~/Applications` (recommended for work machines), then run:
+Quarters follow a fiscal year that starts on 1 February: Q1 is Feb to Apr, Q4 is Nov to Jan. If your employer uses calendar quarters, use the month view.
 
-```bash
-mkdir -p "$HOME/Applications"
-xattr -cr "$HOME/Applications/OfficeCheckIn.app"
-killall OfficeCheckIn 2>/dev/null || true
-open "$HOME/Applications/OfficeCheckIn.app"
-```
+Your attendance log and offices stay on your Mac in `UserDefaults`. Nothing syncs.
 
-## Development
+## how it works
 
-### Check the attendance rules
+- Attendance and suggestions come from one function set, `FlexLogic`, that takes the log and a calendar and touches nothing else. The percentage and the plan count the same eligible days, so they can't disagree, and the tests run them against a fixed Dublin calendar with no location or UI.
+- Check-in uses macOS region monitoring (one geofence per office, up to 20), plus a one-off location check at launch and on wake. Monitoring stops once today is marked, so the app doesn't keep tracking you for the rest of the day.
 
-On macOS 14+ with Swift 5.9 or later, run this from the repository root.
-It uses an in-memory attendance log and a fixed calendar. You can leave
-location services off and the menu bar app closed.
+## develop
 
 ```sh
 swift test --package-path mac/OfficeCheckInApp
 ```
 
-The planner ranks eligible dates once per week. Two Wednesdays in the
-preference list still count as one possible visit on a given Wednesday.
-The tests also cover the January quarter boundary and the clock change in Dublin.
+To run the app from source, `./Scripts/package_app.sh` builds and ad-hoc signs `dist/OfficeCheckIn.app`. `./Scripts/release.sh` publishes a release from `VERSION` and rewrites the Homebrew cask.
 
-### Build from source
+## license
 
-```bash
-git clone https://github.com/Quisharoo/office-check-In.git
-cd office-check-In
-swift build -c release --package-path mac/OfficeCheckInApp
-```
-
-### Run locally (development)
-
-```bash
-# Build and package
-./Scripts/package_app.sh
-
-# Remove quarantine and run
-xattr -cr dist/OfficeCheckIn.app
-open dist/OfficeCheckIn.app
-```
-
-Or install to Applications:
-
-```bash
-./Scripts/package_app.sh
-cp -r dist/OfficeCheckIn.app /Applications/
-xattr -cr /Applications/OfficeCheckIn.app
-open /Applications/OfficeCheckIn.app
-```
-
-## Troubleshooting
-
-**App won't open / "move to bin" error:**
-```bash
-xattr -cr /Applications/OfficeCheckIn.app
-open /Applications/OfficeCheckIn.app
-```
-
-**App disappears from menu bar:**
-```bash
-killall cfprefsd; open /Applications/OfficeCheckIn.app
-```
-
-## License
-
-[MIT](LICENSE). Data (attendance log, office locations) stays on your Mac in `UserDefaults`; the app does not sync to iCloud.
-
----
-
-
-
+MIT, see [LICENSE](LICENSE).
