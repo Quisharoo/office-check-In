@@ -37,7 +37,7 @@ Your attendance log and offices stay on your Mac in `UserDefaults`. Nothing sync
 swift test --package-path mac/OfficeCheckInApp
 ```
 
-To run the app from source, `./Scripts/package_app.sh` builds and ad-hoc signs `dist/OfficeCheckIn.app`. `./Scripts/release.sh` publishes a release from `VERSION` and rewrites the Homebrew cask.
+To run the app from source, `./Scripts/package_app.sh` builds and ad-hoc signs `dist/OfficeCheckIn.app`. `VERSION` is the only place the version lives: packaging stamps it into the app's `Info.plist`. `./Scripts/release.sh` publishes a release from `VERSION` and rewrites the Homebrew cask. It refuses to run if the `v<VERSION>` tag already exists, so bump `VERSION` first.
 
 ## license
 

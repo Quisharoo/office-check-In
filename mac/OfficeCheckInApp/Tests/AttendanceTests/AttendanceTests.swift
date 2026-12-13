@@ -64,4 +64,22 @@ final class AttendanceTests: XCTestCase {
         XCTAssertEqual(config.offices.map(\.name), ["HQ"])
         XCTAssertEqual(config.offices.first?.radiusMeters, 250)
     }
+
+    func testOneOffCheckUsesTheSameClampedRadiusAsMonitoring() {
+        let tiny = OfficeLocation(name: "Tiny", latitude: 0, longitude: 0, radiusMeters: 10)
+        XCTAssertEqual(tiny.effectiveRadiusMeters, 50)
+        XCTAssertTrue(tiny.contains(distanceMeters: 40))
+
+        let huge = OfficeLocation(name: "Huge", latitude: 0, longitude: 0, radiusMeters: 20_000)
+        XCTAssertEqual(huge.effectiveRadiusMeters, 5000)
+        XCTAssertFalse(huge.contains(distanceMeters: 6000))
+
+        let normal = OfficeLocation(name: "HQ", latitude: 0, longitude: 0)
+        XCTAssertTrue(normal.contains(distanceMeters: 250))
+        XCTAssertFalse(normal.contains(distanceMeters: 251))
+    }
+
+    func testOnlyInOfficeDaysCountTowardsAttendance() {
+        XCTAssertEqual(DayType.allCases.filter { !$0.isExcludedFromAttendance }, [.inOffice])
+    }
 }

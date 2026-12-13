@@ -229,8 +229,7 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
         // Start monitoring all enabled offices (up to 20, iOS/macOS limit)
         for office in enabledOffices.prefix(20) {
             let center = CLLocationCoordinate2D(latitude: office.latitude, longitude: office.longitude)
-            let radius = max(50, min(5000, office.radiusMeters))
-            let region = CLCircularRegion(center: center, radius: radius, identifier: office.id.uuidString)
+            let region = CLCircularRegion(center: center, radius: office.effectiveRadiusMeters, identifier: office.id.uuidString)
             region.notifyOnEntry = true
             region.notifyOnExit = false
             manager.startMonitoring(for: region)
@@ -348,7 +347,7 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
                 let officeLocation = CLLocation(latitude: office.latitude, longitude: office.longitude)
                 let distance = loc.distance(from: officeLocation)
                 
-                if distance <= office.radiusMeters {
+                if office.contains(distanceMeters: distance) {
                     markTodayInOffice(officeName: office.name)
                     return
                 }
@@ -363,15 +362,14 @@ final class LocationMonitor: NSObject, ObservableObject, CLLocationManagerDelega
         let cal = Calendar.current
         let key = cal.dayKey(for: Date())
         
-        switch store.log.entries[key] {
-        case .pto, .sick, .exempt, .publicHoliday, .inOffice:
+        if let existing = store.log.entries[key],
+           existing == .inOffice || existing.isExcludedFromAttendance {
             return
-        default:
-            store.set(.inOffice, for: Date(), calendar: cal, geofenced: true)
-            stopMonitoring()
-            lastEvent = "✓ Checked in at \(officeName)"
-            sendCheckedInNotification(officeName: officeName)
         }
+        store.set(.inOffice, for: Date(), calendar: cal, geofenced: true)
+        stopMonitoring()
+        lastEvent = "✓ Checked in at \(officeName)"
+        sendCheckedInNotification(officeName: officeName)
     }
     
     private func sendCheckedInNotification(officeName: String) {

@@ -14,7 +14,11 @@ PKG_DIR="${ROOT_DIR}/mac/OfficeCheckInApp"
 APP_NAME="OfficeCheckIn"
 DIST_DIR="${ROOT_DIR}/dist"
 VERSION_FILE="${ROOT_DIR}/VERSION"
-VERSION="$(cat "${VERSION_FILE}")"
+VERSION="$(tr -d '[:space:]' < "${VERSION_FILE}")"
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "VERSION must be MAJOR.MINOR.PATCH, got '${VERSION}'"
+  exit 1
+fi
 APP_DIR="${DIST_DIR}/${APP_NAME}.app"
 MACOS_DIR="${APP_DIR}/Contents/MacOS"
 RESOURCES_DIR="${APP_DIR}/Contents/Resources"
@@ -38,6 +42,8 @@ mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 cp "${BIN_PATH}" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
 cp "${INFO_PLIST}" "${APP_DIR}/Contents/Info.plist"
+# VERSION is the only source of the app version; stamp it into the bundle.
+/usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string ${VERSION}" "${APP_DIR}/Contents/Info.plist"
 
 if [[ -n "${SIGNING_IDENTITY}" ]]; then
   if [[ "${SIGNING_IDENTITY}" == *"Developer ID Application"* ]]; then
