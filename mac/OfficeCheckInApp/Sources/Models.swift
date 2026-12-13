@@ -46,9 +46,12 @@ struct OfficeLocation: Codable, Identifiable, Equatable {
 }
 
 struct OfficeConfig: Codable {
-    var targetPct: Double = 50
-    /// Swift weekday ints: Sun=1 ... Sat=7. Default prefers Tue/Wed/Thu then Mon/Fri.
-    var preferredWeekdays: [Int] = [3, 4, 5, 2, 6]
+    static let defaultTargetPct: Double = 50
+    /// Swift weekday ints: Sun=1 ... Sat=7. Prefers Tue/Wed/Thu then Mon/Fri.
+    static let defaultPreferredWeekdays = [3, 4, 5, 2, 6]
+
+    var targetPct: Double = OfficeConfig.defaultTargetPct
+    var preferredWeekdays: [Int] = OfficeConfig.defaultPreferredWeekdays
 
     // Multiple office locations for geofencing
     var offices: [OfficeLocation] = []
@@ -73,8 +76,8 @@ struct OfficeConfig: Codable {
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        targetPct = try container.decodeIfPresent(Double.self, forKey: .targetPct) ?? 50
-        preferredWeekdays = try container.decodeIfPresent([Int].self, forKey: .preferredWeekdays) ?? [3, 4, 5, 2, 6]
+        targetPct = try container.decodeIfPresent(Double.self, forKey: .targetPct) ?? OfficeConfig.defaultTargetPct
+        preferredWeekdays = try container.decodeIfPresent([Int].self, forKey: .preferredWeekdays) ?? OfficeConfig.defaultPreferredWeekdays
         offices = try container.decodeIfPresent([OfficeLocation].self, forKey: .offices) ?? []
         launchAtLogin = try container.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
         
@@ -106,7 +109,6 @@ final class OfficeStore: ObservableObject {
     @Published var log = DayLog()
 
     private let defaultsKey = "office_checkin_state_v1"
-    private var lastKnownState: PersistedState?
 
     init() {
         load()
@@ -137,7 +139,6 @@ final class OfficeStore: ObservableObject {
     func save() {
         let state = PersistedState(config: config, log: log, lastUpdated: Date())
         saveToDefaults(state)
-        lastKnownState = state
     }
 
     private func load() {
@@ -145,7 +146,6 @@ final class OfficeStore: ObservableObject {
         guard let localState = loadFromDefaults() else { return }
         config = localState.config
         log = localState.log
-        lastKnownState = localState
     }
 
     private struct PersistedState: Codable {

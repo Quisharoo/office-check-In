@@ -131,14 +131,13 @@ enum FlexLogic {
     }
 
     /// Preferred weekdays use Swift's weekday integers: Sun=1 ... Sat=7.
-    /// Default is Tue/Wed/Thu then Mon/Fri: [3,4,5,2,6]
     static func officeDayPlan(
         log: DayLog,
         startDate: Date,
         endDate: Date,
         fromDate: Date,
         targetPct: Double,
-        preferredWeekdays: [Int] = [3, 4, 5, 2, 6],
+        preferredWeekdays: [Int] = OfficeConfig.defaultPreferredWeekdays,
         calendar: Calendar = .current
     ) -> OfficeDayPlan {
         let eligible = eligibleWorkingDays(log: log, startDate: startDate, endDate: endDate, calendar: calendar)
