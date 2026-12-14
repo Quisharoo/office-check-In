@@ -1,5 +1,5 @@
 # Keeps the commit-SHA pins in .github/workflows current; the version comment moves with them.
-# One grouped pull request per month, so a bump costs one merge, not one per action.
+# One grouped pull request a month; it merges once required checks pass (dependabot-automerge in standard.yml).
 version: 2
 updates:
   - package-ecosystem: github-actions
