@@ -4,7 +4,7 @@ A macOS menu bar app that counts office days and suggests which days to go in to
 
 ## Run
 
-On Apple silicon with macOS 14 or later, unzip the [latest release](https://github.com/Quisharoo/office-check-In/releases/latest) and open `OfficeCheckIn.app`.
+On Apple silicon with macOS 14 or later, download the latest zip from [Releases](https://github.com/Quisharoo/office-check-In/releases), unzip it and open `OfficeCheckIn.app`.
 
 If macOS blocks the downloaded app, build from source. Run these commands from the repository root with Swift 5.9 or later.
 
