@@ -1,12 +1,12 @@
-# Office Check-In
+# office check in
 
-A macOS menu bar app that counts office days and recommends dates to meet your attendance target.
+A macOS menu bar app that counts office days and suggests which days to go in to meet your target.
 
 ## Run
 
 On Apple silicon with macOS 14 or later, unzip the [latest release](https://github.com/Quisharoo/office-check-In/releases/latest) and open `OfficeCheckIn.app`.
 
-To build and run from source with Swift 5.9 or later, run these commands from the repository root.
+If macOS blocks the downloaded app, build from source. Run these commands from the repository root with Swift 5.9 or later.
 
 ```sh
 ./Scripts/package_app.sh
@@ -20,3 +20,7 @@ Open **Settings** from the menu bar app, enter your target percentage and press 
 ```sh
 swift test --package-path mac/OfficeCheckInApp
 ```
+
+## license
+
+MIT, see [LICENSE](LICENSE).
